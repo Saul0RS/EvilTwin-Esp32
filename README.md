@@ -18,7 +18,7 @@ e as defesas que o impedem.
 ## 👥 Integrantes da Equipe
 
 - Saulo Rafael (srs6@cesar.school / [@Saul0RS](https://github.com/Saul0RS))
-- Luiz Filipe (email2@cesar.school / [@Fililpe](https://github.com/Fililpe))
+- Luiz Filipe (lfsjs@cesar.school / [@Fililpe](https://github.com/Fililpe))
 
 ---
 
