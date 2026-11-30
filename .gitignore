@@ -12,3 +12,11 @@ managed_components/
 sdkconfig.principal
 sdkconfig
 build/
+
+# Artefatos do projeto #1 (dump da flash e cache do Python)
+dump.bin
+*.bin
+__pycache__/
+
+# Previews locais (screenshots, HTML gerado)
+.tmp/

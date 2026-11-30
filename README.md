@@ -1,200 +1,175 @@
-# EvilTwin-Esp32
+# Portal Cativo Cesar School: o Wi-Fi que parece confiável
 
-**Equipe:** Saulo Rafael, Luiz Filipe
-**Equipe:** Saulo Rafael, Luiz Filipe
+> Projeto prático de IoT e Segurança da Informação desenvolvido na disciplina de Algoritmos e Estrutura de Dados (CESAR School).
 
-## ⚠️ Aviso ético e legal
+Uma única ESP32 cria uma rede aberta com nome e identidade visual institucionais,
+sequestra o DNS e apresenta um portal cativo que pede e-mail e senha. Em seguida,
+libera a internet real para o cliente — exatamente como um portal de visitantes
+legítimo faria. O objetivo é demonstrar, de ponta a ponta, o ataque **Evil Twin**
+e as defesas que o impedem.
 
-Este é um **projeto acadêmico** desenvolvido para a disciplina de Algoritmos e Estrutura de Dados (CESAR School), com finalidade **exclusivamente educacional**. Todos os testes são realizados em **ambiente de laboratório controlado**, contra redes e dispositivos **da própria equipe**, com dados fictícios. Nenhuma credencial ou informação real é coletada ou armazenada. Executar ataques de desautenticação, Evil Twin ou captura de tráfego contra redes ou pessoas sem autorização é **crime** no Brasil (Lei 12.737/2012 e Marco Civil da Internet). O objetivo deste projeto é compreender o ataque para saber defender-se dele.
-Este é um **projeto acadêmico** desenvolvido para a disciplina de Algoritmos e Estrutura de Dados (CESAR School), com finalidade **exclusivamente educacional**. Todos os testes são realizados em **ambiente de laboratório controlado**, contra redes e dispositivos **da própria equipe**, com dados fictícios. Nenhuma credencial ou informação real é coletada ou armazenada. Executar ataques de desautenticação, Evil Twin ou captura de tráfego contra redes ou pessoas sem autorização é **crime** no Brasil (Lei 12.737/2012 e Marco Civil da Internet). O objetivo deste projeto é compreender o ataque para saber defender-se dele.
+> ⚠️ **Uso responsável.** Demonstração acadêmica em laboratório controlado,
+> contra dispositivos da própria equipe e com autorização explícita. Criar uma
+> rede falsa para capturar credenciais de terceiros é crime
+> (Lei 12.737/2012, art. 154-A do Código Penal).
 
 ---
 
-## 📖 1. Contexto e Problemática
+## 👥 Integrantes da Equipe
 
-Em redes Wi‑Fi, dispositivos clientes confiam automaticamente em pontos de acesso que apresentem o mesmo **SSID** (nome da rede) e, em muitos casos, o mesmo **BSSID** (endereço MAC do AP). Um atacante pode explorar essa confiança criando um **AP falso** que clona essas características e, ao mesmo tempo, **forçar a desautenticação** dos clientes do AP legítimo. Uma vez desconectados, os dispositivos tendem a se reconectar ao AP falso, acreditando ser a rede original.
+- Saulo Rafael (srs6@cesar.school / [@Saul0RS](https://github.com/Saul0RS))
+- Luiz Filipe (email2@cesar.school / [@Fililpe](https://github.com/Fililpe))
 
-O **EvilTwin-Esp32** reproduz esse cenário em laboratório para estudar o ataque **Man‑in‑the‑Middle (MITM)** em nível 802.11. O dispositivo não depende de interferência física de radiofrequência: ele injeta **quadros de gerenciamento forjados** para provocar a negação de serviço local no AP real e, em seguida, assume o papel de “ponte” para a rede legítima, permitindo observar e analisar o tráfego da vítima de forma controlada.
+---
+
+## 📖 1. Contexto e História (O Problema)
+
+Em ambientes restritos e institucionais, o acesso à rede costuma passar por uma
+rede aberta de visitantes com um portal cativo que pede e-mail e senha "para
+restabelecer a sessão". O usuário já foi treinado a aceitar essa tela sem
+questionar, porque ela sempre aparece.
+
+O problema é que **o cliente não tem como verificar a identidade de uma rede
+aberta antes de confiar nela**. O celular mostra o nome (SSID) e o ícone de
+Wi-Fi, mas nada garante que aquele ponto de acesso pertence à instituição.
+Qualquer dispositivo capaz de anunciar um SSID convincente — uma ESP32 de
+R$ 50, por exemplo — pode responder às sondas de conectividade do sistema
+operacional com uma página idêntica à oficial.
+
+Esse é o cenário **Evil Twin**: o atacante sobe um AP com nome plausível, a
+vítima associa automaticamente (a rede é aberta), o DNS fica sob controle do
+atacante e qualquer domínio digitado cai no portal. A senha enviada ali vai
+direto para o atacante — e costuma ser a mesma usada em e-mail, VPN e sistemas
+internos.
+
+```
+  celular da vítima              ESP32 (uma placa)             notebook
+  ------------------             -------------------           ---------
+  associa em                     AP aberto
+  "Cesar_Visitantes"   --->      canal 6 / 192.168.4.1
+  abre qualquer site   --->      DNS responde 192.168.4.1
+                                 portal cativo      --->       [CAPTURA] no serial
+  digita e-mail+senha  --->      POST /logar        --->       /admin?t=lab2026
+                                 DNS livre + NAT    --->       internet real
+```
+
+**A pergunta que o projeto responde:** por que um usuário entrega a senha para
+uma rede que nunca verificou? E o que a rede poderia fazer para se provar
+confiável?
 
 ---
 
 ## ⚙️ 2. Funcionalidades do Dispositivo
 
-- [x] **Clonagem de AP (Evil Twin):** o ESP32 cria um ponto de acesso falso com o mesmo **SSID**, **BSSID (MAC)** e **canal** da rede alvo, forçando largura de banda **HT20** para evitar instabilidades.
-- [x] **Desautenticação reativa (BSSID Clone Aggressive):** um *sniffer* monitora pacotes de dados destinados ao BSSID real; quando um cliente (que ainda não está no AP falso) tenta se comunicar com o roteador legítimo, o ESP32 envia um frame **Deauth unicast** apenas para o MAC desse cliente, forçando sua reconexão.
-- [x] **Conexão à rede real e NAT (repetidor):** o ESP32 conecta‑se à rede original no modo **Station (STA)** e ativa o **NAPT** via `esp_netif_napt_enable()`, fornecendo acesso real à internet para a vítima e atuando como uma ponte entre o AP falso e o AP legítimo.
-- [x] **Bypass do sanity check de frames brutos:** implementação própria da função `ieee80211_raw_frame_sanity_check` para permitir a injeção de quadros de desautenticação que, de outra forma, seriam bloqueados pela pilha Wi‑Fi do ESP-IDF.
-- [x] **Captura e logs via servidor web embutido:** o dispositivo mantém um servidor HTTP acessível pelo navegador para visualizar logs, dados capturados e aplicar filtros de busca.
+- [x] Ponto de acesso aberto com SSID
+- [x] Portal cativo responsivo (HTML/CSS embutido) com identidade institutional.
+- [x] Sequestro de DNS: qualquer domínio digitado cai no portal.
+- [x] Captura de e-mail e senha, exibida no monitor serial e no painel `/admin`.
+- [x] Painel administrativo protegido por token com tabela de capturas e estado da rede.
+- [x] Detecção automática de portal cativo por Android, Windows e Apple (probes CNA + DHCP option 114).
+- [x] Internet real após o "login", via uplink Wi-Fi + NAPT — a simulação fica convincente.
+- [x] LED de status: pisca em espera e fica fixo na primeira captura.
 
 ---
 
 ## 🛠️ 3. Especificações Técnicas e Componentes
 
-| Item | Especificação |
+- **Microcontrolador:** ESP32 NodeMCU-32S (ESP32-WROOM-32, 4 MB flash, Wi-Fi 2,4 GHz + BLE 4.2).
+- **Ambiente de Desenvolvimento:** Visual Studio Code com extensão PlatformIO.
+- **Framework:** Arduino core 3.x sobre ESP-IDF 5.x, em Linguagem C/C++.
+- **Bibliotecas:** apenas as do core (`WiFi`, `WebServer`, `WiFiUdp`) — nenhuma dependência externa.
+- **Consumo observado:** ~81% de flash e ~15% de RAM.
+
+| Recurso | Especificação |
 | :--- | :--- |
-| **Microcontrolador** | ESP32 NodeMCU (WROOM) – Wi‑Fi 802.11 b/g/n (2.4 GHz) |
-| **Ambiente de desenvolvimento** | VS Code + extensão PlatformIO |
-| **Framework** | Arduino + ESP-IDF (necessário para o NAT/NAPT) |
-| **Hardware opcional** | Display OLED SSD1306 (I²C) para status; antena externa (conector U.FL ou solda) para melhorar o alcance do sinal |
-| **Linguagem** | C/C++ |
+| AP | aberto, IP `192.168.4.1/24`, DHCP próprio |
+| DNS | servidor UDP/53 com hijack e forward por cliente |
+| HTTP | `WebServer` na porta 80 (portal, `/ok`, `/admin`) |
+| Uplink | `WIFI_AP_STA` + NAPT (`esp_netif_napt_enable`) |
+| Armazenamento | até 10 credenciais em RAM (sem persistência) |
 
 ---
 
-## 🔌 4. Diagrama de Conexões (Pinout)
 
-> **Nota:** o núcleo do projeto é o próprio ESP32; não há sensores ou atuadores obrigatórios além do display opcional. A tabela abaixo cobre a ligação do display OLED, caso ele seja utilizado. O ataque em si não requer hardware externo, o rádio Wi‑Fi do ESP32 é o elemento central.
+## 🚀 4. Instruções de Compilação e Gravação
 
-| Componente | Pino do Componente | Pino no ESP32 (GPIO) | Observações |
-| :--- | :--- | :--- | :--- |
-| Display OLED (SSD1306) | SDA | GPIO 21 | Linha I²C padrão |
-| Display OLED (SSD1306) | SCL | GPIO 22 | Linha I²C padrão |
-| Antena externa (opcional) | – | – | Conectar ao ponto de antena da placa (U.FL ou solda), se disponível |
+**Pré-requisitos:** [PlatformIO](https://platformio.org/) (CLI ou extensão do VS
+Code), cabo USB de dados e uma ESP32 NodeMCU-32S.
 
-*(Diagrama de blocos/fritzing pode ser adicionado futuramente, quando o hardware opcional for integrado.)*
-
----
-
-## 🚀 5. Instruções de Compilação e Gravação
-
-### 5.1 Clone o repositório
-
-Abra o terminal (PowerShell ou Prompt de Comando) e execute:
-
+1. Clone o repositório:
 ```bash
 git clone https://github.com/Saul0RS/EvilTwin-Esp32.git
 cd EvilTwin-Esp32
 ```
 
-> **Dica:** evite clonar em caminhos com espaços ou acentos (ex.: `C:\Users\Seu Nome\...`). O ESP‑IDF tem problemas históricos com *whitespace*. Recomendamos `C:\ESP32\EvilTwin-Esp32`.
-
----
-
-### 5.2 Configure a variável de ambiente `PLATFORMIO_CORE_DIR`
-
-Para evitar problemas de permissão e de caminho com espaços, centralize o *core* do PlatformIO em um diretório simples antes de abrir o projeto:
-
-1. Abra o **Menu Iniciar** e digite **“variáveis de ambiente”**.
-2. Clique em **“Editar as variáveis de ambiente do sistema”**.
-3. Na janela **Propriedades do Sistema**, clique no botão **“Variáveis de Ambiente…”** (canto inferior direito).
-4. Na seção **“Variáveis do usuário para <seu usuário>”**, clique em **“Novo…”**.
-5. Preencha:
-   - **Nome da variável:** `PLATFORMIO_CORE_DIR`
-   - **Valor da variável:** `C:\PlatformIO`
-6. Clique em **OK** em todas as janelas abertas para confirmar.
-7. **Feche e reabra** o VS Code para que a variável passe a valer na sessão.
-
----
-
-### 5.3 Compile e grave
-
-1. No VS Code, abra a pasta do projeto clonado.
-2. Aguarde a extensão **PlatformIO IDE** carregar o ambiente.
-3. Clique no ícone de **“Build”** (✓) na barra inferior do PlatformIO ou execute no terminal integrado:
-   ```bash
-   pio run
-   ```
-4. Conecte o ESP32 via USB e envie o firmware:
-   ```bash
-   pio run --target upload
-   ```
-
----
-## 📖 1. Contexto e Problemática
-
-Em redes Wi‑Fi, dispositivos clientes confiam automaticamente em pontos de acesso que apresentem o mesmo **SSID** (nome da rede) e, em muitos casos, o mesmo **BSSID** (endereço MAC do AP). Um atacante pode explorar essa confiança criando um **AP falso** que clona essas características e, ao mesmo tempo, **forçar a desautenticação** dos clientes do AP legítimo. Uma vez desconectados, os dispositivos tendem a se reconectar ao AP falso, acreditando ser a rede original.
-
-O **EvilTwin-Esp32** reproduz esse cenário em laboratório para estudar o ataque **Man‑in‑the‑Middle (MITM)** em nível 802.11. O dispositivo não depende de interferência física de radiofrequência: ele injeta **quadros de gerenciamento forjados** para provocar a negação de serviço local no AP real e, em seguida, assume o papel de “ponte” para a rede legítima, permitindo observar e analisar o tráfego da vítima de forma controlada.
-
----
-
-## ⚙️ 2. Funcionalidades do Dispositivo
-
-- [x] **Clonagem de AP (Evil Twin):** o ESP32 cria um ponto de acesso falso com o mesmo **SSID**, **BSSID (MAC)** e **canal** da rede alvo, forçando largura de banda **HT20** para evitar instabilidades.
-- [x] **Desautenticação reativa (BSSID Clone Aggressive):** um *sniffer* monitora pacotes de dados destinados ao BSSID real; quando um cliente (que ainda não está no AP falso) tenta se comunicar com o roteador legítimo, o ESP32 envia um frame **Deauth unicast** apenas para o MAC desse cliente, forçando sua reconexão.
-- [x] **Conexão à rede real e NAT (repetidor):** o ESP32 conecta‑se à rede original no modo **Station (STA)** e ativa o **NAPT** via `esp_netif_napt_enable()`, fornecendo acesso real à internet para a vítima e atuando como uma ponte entre o AP falso e o AP legítimo.
-- [x] **Bypass do sanity check de frames brutos:** implementação própria da função `ieee80211_raw_frame_sanity_check` para permitir a injeção de quadros de desautenticação que, de outra forma, seriam bloqueados pela pilha Wi‑Fi do ESP-IDF.
-- [x] **Captura e logs via servidor web embutido:** o dispositivo mantém um servidor HTTP acessível pelo navegador para visualizar logs, dados capturados e aplicar filtros de busca.
-
----
-
-## 🛠️ 3. Especificações Técnicas e Componentes
-
-| Item | Especificação |
-| :--- | :--- |
-| **Microcontrolador** | ESP32 NodeMCU (WROOM) – Wi‑Fi 802.11 b/g/n (2.4 GHz) |
-| **Ambiente de desenvolvimento** | VS Code + extensão PlatformIO |
-| **Framework** | Arduino + ESP-IDF (necessário para o NAT/NAPT) |
-| **Hardware opcional** | Display OLED SSD1306 (I²C) para status; antena externa (conector U.FL ou solda) para melhorar o alcance do sinal |
-| **Linguagem** | C/C++ |
-
----
-
-## 🔌 4. Diagrama de Conexões (Pinout)
-
-> **Nota:** o núcleo do projeto é o próprio ESP32; não há sensores ou atuadores obrigatórios além do display opcional. A tabela abaixo cobre a ligação do display OLED, caso ele seja utilizado. O ataque em si não requer hardware externo, o rádio Wi‑Fi do ESP32 é o elemento central.
-
-| Componente | Pino do Componente | Pino no ESP32 (GPIO) | Observações |
-| :--- | :--- | :--- | :--- |
-| Display OLED (SSD1306) | SDA | GPIO 21 | Linha I²C padrão |
-| Display OLED (SSD1306) | SCL | GPIO 22 | Linha I²C padrão |
-| Antena externa (opcional) | – | – | Conectar ao ponto de antena da placa (U.FL ou solda), se disponível |
-
-*(Diagrama de blocos/fritzing pode ser adicionado futuramente, quando o hardware opcional for integrado.)*
-
----
-
-## 🚀 5. Instruções de Compilação e Gravação
-
-### 5.1 Clone o repositório
-
-Abra o terminal (PowerShell ou Prompt de Comando) e execute:
-
-```bash
-git clone https://github.com/Saul0RS/EvilTwin-Esp32.git
-cd EvilTwin-Esp32
+2. (Opcional) Configure a rede falsa e o uplink em `include/config.h`:
+```c
+#define ET_SSID   "Cesar_Visitantes"   // nome da rede falsa
+#define ET_SENHA  ""                   // "" = rede aberta (necessário para o portal)
+#define UP_SSID   ""                   // Nome (ssid) do Wifi com internet; vazio = portal sem internet
+#define UP_SENHA  ""                   // Senha do Wifi com internet; vazio = portal sem internet
 ```
 
-> **Dica:** evite clonar em caminhos com espaços ou acentos (ex.: `C:\Users\Seu Nome\...`). O ESP‑IDF tem problemas históricos com *whitespace*. Recomendamos `C:\ESP32\EvilTwin-Esp32`.
+3. Conecte o cabo USB com a esp32, compile e grave (troque `COM14` pela sua porta — veja `pio device list`):
+```bash
+pio run
+pio run -t upload --upload-port COM14
+pio device monitor --port COM14 --baud 115200
+```
+
+4. Confirme no monitor serial que o AP subiu (exemplo com `ET_SSID` = `Cesar_Visitantes`):
+```text
+[AP] no ar: "Cesar_Visitantes" (aberta), canal 6
+[AP] portal: http://192.168.4.1/
+[AP] painel : http://192.168.4.1/admin?t=lab2026
+```
+
+> Se o `upload` falhar, feche o monitor serial antes de tentar de novo.
 
 ---
 
-### 5.2 Configure a variável de ambiente `PLATFORMIO_CORE_DIR`
 
-Para evitar problemas de permissão e de caminho com espaços, centralize o *core* do PlatformIO em um diretório simples antes de abrir o projeto:
+## 📁 6. Estrutura do Repositório
 
-1. Abra o **Menu Iniciar** e digite **“variáveis de ambiente”**.
-2. Clique em **“Editar as variáveis de ambiente do sistema”**.
-3. Na janela **Propriedades do Sistema**, clique no botão **“Variáveis de Ambiente…”** (canto inferior direito).
-4. Na seção **“Variáveis do usuário para <seu usuário>”**, clique em **“Novo…”**.
-5. Preencha:
-   - **Nome da variável:** `PLATFORMIO_CORE_DIR`
-   - **Valor da variável:** `C:\PlatformIO`
-6. Clique em **OK** em todas as janelas abertas para confirmar.
-7. **Feche e reabra** o VS Code para que a variável passe a valer na sessão.
-
----
-
-### 5.3 Compile e grave
-
-1. No VS Code, abra a pasta do projeto clonado.
-2. Aguarde a extensão **PlatformIO IDE** carregar o ambiente.
-3. Clique no ícone de **“Build”** (✓) na barra inferior do PlatformIO ou execute no terminal integrado:
-   ```bash
-   pio run
-   ```
-4. Conecte o ESP32 via USB e envie o firmware:
-   ```bash
-   pio run --target upload
-   ```
+```
+EvilTwin-Esp32/
+├── platformio.ini          # ambiente esp32dev (Arduino)
+├── README.md               # este arquivo
+├── docs/
+│   └── CPC-Docs.md         # documentação técnica detalhada
+├── include/
+│   ├── config.h            # SSID, uplink, canal, token
+│   ├── estado.h            # estado compartilhado
+│   ├── portal.h            # API do portal
+│   ├── portal_html.h       # HTML do portal e da página de sucesso
+│   ├── logo_svg.h          # marca oficial da Cesar School (SVG)
+│   └── dns_portal.h        # API do DNS cativo
+├── src/
+│   ├── main.cpp            # boot, uplink, AP, NAT, serial, LED
+│   ├── portal.cpp          # rotas HTTP, captura, painel /admin
+│   └── dns_portal.cpp      # DNS hijack + forward pós-captura
+├── lib/                    # padrão PlatformIO (vazio)
+└── test/                   # padrão PlatformIO (vazio)
+```
 
 ---
 
-## Arquitetura em fases (execução sequencial)
+## 📚 8. Documentação Técnica
 
-As três etapas **não rodam ao mesmo tempo**: são estados de rádio que entrariam em conflito (a desautenticação, por exemplo, derrubaria o próprio AP falso, já que mira no SSID). O sistema funciona de forma **linear**, uma fase de cada vez:
+| Documento | Conteúdo |
+| :--- | :--- |
+| [`docs/CPC-Docs.md`](docs/CPC-Docs.md) | arquitetura, DNS cativo, NAPT, configuração, validações, defesas, FAQ e problemas comuns |
 
-1. **Deauth** — injeção de quadros de desautenticação contra o AP legítimo, forçando os clientes a cair.
-2. **Evil Twin** — subida do ponto de acesso falso clonando as características da rede original, para onde os clientes tendem a se reconectar.
-3. **Captura / sniffer** — monitoramento do tráfego no ambiente controlado, com os dados expostos pelo servidor web embarcado (logs + filtro de busca).
+Destaques da documentação:
 
-Essa linearidade também facilita a leitura do código: cada fase é um módulo isolado e relativamente simples de implementar e testar por si só, o que permite ir entregando o projeto por partes.
+- **Arquitetura e fluxo do `setup()`/`loop()`** — quem faz o quê em cada arquivo.
+- **DNS cativo** — por que não usar `DNSServer`, TTL 0, forward por cliente e o
+  tratamento de `AAAA`/`HTTPS`.
+- **Uplink + NAPT** — por que o DHCP precisa anunciar o DNS e a opção 114.
+- **Validação ponta a ponta** — tabela de testes já executados.
+- **Defesas** — PMF/WPA3, DoH/DoT, HSTS, 802.1X e treinamento.
+
+---
+
+
+<sub>Projeto acadêmico — CESAR School · Recife, PE · Algoritmos e Estrutura de Dados</sub>
