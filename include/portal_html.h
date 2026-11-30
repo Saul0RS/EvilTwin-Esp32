@@ -61,7 +61,6 @@ static const char PORTAL_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <body>
   <header class="topo">
     <span class="tag"><span class="ponto"></span>Rede institucional</span>
-    <span class="tag">Wi-Fi seguro</span>
   </header>
   <main>
     <section class="card">

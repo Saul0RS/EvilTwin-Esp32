@@ -4,17 +4,6 @@
 
 #include "dns_portal.h"
 
-// ============================================================
-//  DNS do portal cativo
-//  ------------------------------------------------------------
-//  Cliente NAO autenticado: consulta A recebe o IP do AP -> portal.
-//  Cliente autenticado: consulta e repassada para o DNS do uplink.
-//  A liberacao e por cliente (IP), nao global: um segundo aparelho
-//  continua caindo no portal ate fazer o login.
-//
-//  Implementado direto sobre UDP para poder alternar por cliente.
-// ============================================================
-
 static WiFiUDP servidor;     // porta 53 (clientes do AP)
 static WiFiUDP upstream;     // porta alta (consultas ao DNS real)
 

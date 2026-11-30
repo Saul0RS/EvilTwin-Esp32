@@ -9,7 +9,7 @@
 
 // ---------- AP aberto ----------
 // Nome da rede exibida no celular da vitima.
-#define ET_SSID   "Cesar_Visitantes"
+#define ET_SSID   "uaifai-tiradentes"
 
 // Senha do AP. "" = rede ABERTA (necessario para o portal aparecer).
 #define ET_SENHA  ""
@@ -21,8 +21,8 @@
 // Wi-Fi de verdade que a placa usa para dar internet aos clientes do AP.
 // Preencha com uma rede 2,4 GHz sua para ativar o NAT.
 // Deixe UP_SSID vazio para rodar so o portal (sem internet).
-#define UP_SSID        "303 i TIM_2G"
-#define UP_SENHA       "S@up@pi025"
+#define UP_SSID        "GlubGlub"
+#define UP_SENHA       "congratulations"
 #define UP_TIMEOUT_MS  15000
 
 // ---------- Portal ----------

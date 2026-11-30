@@ -10,23 +10,6 @@
 #include "portal.h"
 #include "dns_portal.h"
 
-// ============================================================
-//  EVIL TWIN + PORTAL CATIVO - Cesar School
-//  ESP32 NodeMCU-32S (uma placa)
-//  Variante baseada em portal: AP aberto com identidade institucional,
-//  sem clonagem de rede e sem injecao de quadros 802.11.
-//
-//  Fluxo:
-//   1. (opcional) conecta em um Wi-Fi real e ativa NAT;
-//   2. sobe o AP aberto no mesmo canal do uplink;
-//   3. DNS responde tudo com o IP do AP -> portal cativo;
-//   4. o e-mail/senha digitados vao para o serial e para /admin;
-//   5. depois da captura o DNS daquele cliente repassa consultas A reais,
-//      entao ele navega de verdade (com NAT); os demais seguem no portal.
-//
-//  Uso academico, em laboratorio controlado e com autorizacao.
-// ============================================================
-
 String g_ssid   = ET_SSID;
 int    g_canal  = ET_CANAL;
 bool   g_uplink = false;
