@@ -17,3 +17,6 @@ build/
 dump.bin
 *.bin
 __pycache__/
+
+# Previews locais (screenshots, HTML gerado)
+.tmp/
