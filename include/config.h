@@ -9,7 +9,7 @@
 
 // ---------- AP aberto ----------
 // Nome da rede exibida no celular da vitima.
-#define ET_SSID   "uaifai-tiradentes"
+#define ET_SSID   "uaifai_tiradentes"
 
 // Senha do AP. "" = rede ABERTA (necessario para o portal aparecer).
 #define ET_SENHA  ""
