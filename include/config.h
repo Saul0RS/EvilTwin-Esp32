@@ -8,8 +8,8 @@
 // ============================================================
 
 // ---------- AP aberto ----------
-// Nome da rede exibida no celular da vitima.
-#define ET_SSID   "wifiCaptivePortal" // nome do wifi do captive portal
+// Nome da rede captive portal exibida no celular da vitima.
+#define ET_SSID   "wifiCaptivePortal"
 
 // Senha do AP. "" = rede ABERTA (necessario para o portal aparecer).
 #define ET_SENHA  ""
@@ -19,10 +19,10 @@
 
 // ---------- Uplink (internet real) ----------
 // Wi-Fi de verdade que a placa usa para dar internet aos clientes do AP.
-// Preencha com uma rede 2,4 GHz sua para ativar o NAT.
+// Preencha com uma rede 2,4 GHz para ativar o NAT (preencha o nome e a senha da rede)
 // Deixe UP_SSID vazio para rodar so o portal (sem internet).
-#define UP_SSID        "" // nome do wifi q possui internet
-#define UP_SENHA       "" // senha do wifi q possui internet
+#define UP_SSID        "" 
+#define UP_SENHA       ""
 #define UP_TIMEOUT_MS  15000
 
 // ---------- Portal ----------
