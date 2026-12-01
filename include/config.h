@@ -9,7 +9,7 @@
 
 // ---------- AP aberto ----------
 // Nome da rede exibida no celular da vitima.
-#define ET_SSID   "uaifai-tiradentes"
+#define ET_SSID   "wifiCaptivePortal" // nome do wifi do captive portal
 
 // Senha do AP. "" = rede ABERTA (necessario para o portal aparecer).
 #define ET_SENHA  ""
@@ -21,8 +21,8 @@
 // Wi-Fi de verdade que a placa usa para dar internet aos clientes do AP.
 // Preencha com uma rede 2,4 GHz sua para ativar o NAT.
 // Deixe UP_SSID vazio para rodar so o portal (sem internet).
-#define UP_SSID        "GlubGlub"
-#define UP_SENHA       "congratulations"
+#define UP_SSID        "" // nome do wifi q possui internet
+#define UP_SENHA       "" // senha do wifi q possui internet
 #define UP_TIMEOUT_MS  15000
 
 // ---------- Portal ----------
